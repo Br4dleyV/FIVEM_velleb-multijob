@@ -2,6 +2,9 @@
 local tableName = Config.Framework == 'qb' and 'player_jobs' or 'user_jobs'
 local idColumn = Config.Framework == 'qb' and 'citizenid' or 'identifier'
 
+-- Job each player is switching to through the menu, so it is not mistaken for being fired
+local menuSwitches = {}
+
 ---Function to get players current jobs from the database
 ---@param identifier string
 ---@return table|nil
@@ -91,6 +94,7 @@ RegisterNetEvent('velleb-multijob:server:setPlayerJob', function(data)
             return
         end
         if frameworkJobs[newJob] then -- Validate if job exists in shared jobs
+            menuSwitches[identifier] = newJob
             Bridge.SetJob(Player, newJob, jobGrade) -- Set player's job
             Bridge.SetDuty(Player, frameworkJobs[newJob].defaultDuty) -- Set job duty based on defaultDuty
             Bridge.Notify(src, 'Your job has been changed to ' .. frameworkJobs[newJob].label .. '.', 'success') -- Notify player of job change
@@ -114,6 +118,18 @@ Bridge.OnJobUpdate(function(source, Player, JobInfo)
             idColumn)
         local insertQuery = string.format('INSERT INTO %s (%s, job, grade) VALUES (:id, :job, :grade)', tableName,
             idColumn)
+
+        -- A change to the unemployed job outside our own menu means the player was fired or quit:
+        -- remove the job they had, otherwise they could switch back to it.
+        local viaMenu = menuSwitches[identifier] == JobInfo.name
+        menuSwitches[identifier] = nil
+        if Config.RemoveJobWhenFired and not viaMenu and JobInfo.name == Config.UnemployedJob
+            and JobInfo.previous and JobInfo.previous ~= Config.UnemployedJob then
+            MySQL.update.await(string.format('DELETE FROM %s WHERE %s = :id AND job = :job', tableName, idColumn), {
+                id = identifier,
+                job = JobInfo.previous
+            })
+        end
 
         -- Check if job exists in DB
         local result = MySQL.scalar.await(selectQuery, {
