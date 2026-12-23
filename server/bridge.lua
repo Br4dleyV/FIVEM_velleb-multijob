@@ -106,7 +106,8 @@ end
 ---@return void
 function Bridge.OnJobUpdate(cb)
     if Config.Framework == "qb" then
-        RegisterNetEvent('QBCore:Server:OnJobUpdate', function(source, JobInfo)
+        -- AddEventHandler: only the server may trigger this, never a client
+        AddEventHandler('QBCore:Server:OnJobUpdate', function(source, JobInfo)
             local QBCore = exports['qb-core']:GetCoreObject()
             local Player = QBCore.Functions.GetPlayer(source)
             if not Player then return end
@@ -120,7 +121,8 @@ function Bridge.OnJobUpdate(cb)
             cb(source, Player, data)
         end)
     elseif Config.Framework == "esx" then
-        RegisterNetEvent('esx:setJob', function(source, newJob, lastJob)
+        -- AddEventHandler: only the server may trigger this, never a client
+        AddEventHandler('esx:setJob', function(source, newJob, lastJob)
             local ESX = exports['es_extended']:getSharedObject()
             local xPlayer = ESX.GetPlayerFromId(source)
             if not xPlayer then return end

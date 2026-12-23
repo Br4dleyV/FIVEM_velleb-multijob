@@ -69,10 +69,11 @@ RegisterNetEvent('velleb-multijob:server:setPlayerJob', function(data)
 
     local newJob = data.jobName -- Get new job name from data
     local identifier = Bridge.GetIdentifier(Player)
-    if not identifier then cb(nil) return end
+    if not identifier then Bridge.Notify(src, 'Player identifier not found.', 'error') return end
 
     -- Validate if player has the job in their jobs list
     local jobs = getJobsFromDb(identifier) -- Get jobs from database
+    if not jobs then Bridge.Notify(src, 'Framework jobs not found.', 'error') return end
     local jobFound = false
     local jobGrade = 0
 
@@ -106,7 +107,7 @@ end)
 Bridge.OnJobUpdate(function(source, Player, JobInfo)
     if Player and JobInfo then
         local identifier = Bridge.GetIdentifier(Player)
-        if not identifier then cb(nil) return end
+        if not identifier then return end
 
         -- Dynamic SQL Queries based on Framework variables defined at the top
         local selectQuery = string.format('SELECT 1 FROM %s WHERE %s = :id AND job = :job', tableName, idColumn)
