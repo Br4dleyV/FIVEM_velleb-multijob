@@ -9,7 +9,9 @@ Config = {
         vector4(-445.1, 6022.64, 31.49, 316.5),
         vector4(1847.99, 3678.8, 34.27, 213.79)
     },
-    Ped = 'a_m_m_business_01' -- Ped model for the job changer NPCs
+    Ped = 'a_m_m_business_01', -- Ped model for the job changer NPCs
+    RemoveJobWhenFired = true, -- Remove a job from the player's list when they are set to the unemployed job outside the job menu
+    UnemployedJob = 'unemployed' -- Name of the unemployed job in your framework
 }
 
 --- ###############################

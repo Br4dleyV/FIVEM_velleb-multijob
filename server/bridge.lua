@@ -1,5 +1,8 @@
 Bridge = {}
 
+-- Last known job per citizenid. QBCore does not send the previous job with its update event.
+local lastJobs = {}
+
 ---Function to register a server callback
 ---@param name string
 ---@param cb function
@@ -115,8 +118,10 @@ function Bridge.OnJobUpdate(cb)
             local data = {
                 name = JobInfo.name,
                 label = JobInfo.label,
-                grade = JobInfo.grade.level -- QBCore uses nested grade.level
+                grade = JobInfo.grade.level, -- QBCore uses nested grade.level
+                previous = lastJobs[Player.PlayerData.citizenid]
             }
+            lastJobs[Player.PlayerData.citizenid] = JobInfo.name
             cb(source, Player, data)
         end)
     elseif Config.Framework == "esx" then
@@ -129,9 +134,20 @@ function Bridge.OnJobUpdate(cb)
             local data = {
                 name = newJob.name,
                 label = newJob.label,
-                grade = newJob.grade -- ESX uses flat grade
+                grade = newJob.grade, -- ESX uses flat grade
+                previous = lastJob and lastJob.name
             }
             cb(source, xPlayer, data)
         end)
     end
+end
+
+-- Remember the job of players who are already online when this resource (re)starts
+if Config.Framework == "qb" then
+    CreateThread(function()
+        local QBCore = exports['qb-core']:GetCoreObject()
+        for _, Player in pairs(QBCore.Functions.GetQBPlayers()) do
+            lastJobs[Player.PlayerData.citizenid] = Player.PlayerData.job.name
+        end
+    end)
 end
